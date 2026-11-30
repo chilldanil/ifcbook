@@ -1,7 +1,11 @@
 .DS_Store
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+dist/
+build/
 out/
 samples/*.ifc
 samples/2026_BIMprojects/

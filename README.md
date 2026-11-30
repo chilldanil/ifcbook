@@ -1,60 +1,118 @@
-# IFC Book Prototype
+<div align="center">
 
-This is a runnable prototype scaffold for the MVP slice defined in the research report:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.png" />
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/hero-light.png" />
+  <img alt="IFC Book — Deterministic IFC to architectural drawing book pipeline" src="docs/assets/hero-light.png" width="100%" />
+</picture>
 
-Current implementation snapshot and roadmap: [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md)
-Next implementation phases: [docs/NEXT_FEATURE_PLAN.md](docs/NEXT_FEATURE_PLAN.md)
-Phase 3A validation record: [docs/PHASE3A_VALIDATION.md](docs/PHASE3A_VALIDATION.md)
+<br />
+<br />
 
-- IFC ingest
-- preflight and normalization
-- view planning for floor plans
-- deterministic SVG sheet generation
-- deterministic PDF book generation
-- manifest and cache-key emission
+[![Determinism Gate](https://github.com/chilldanil/ifcbook/actions/workflows/determinism.yml/badge.svg)](https://github.com/chilldanil/ifcbook/actions/workflows/determinism.yml)
+![Python](https://img.shields.io/badge/Python-3.9%2B-0f172a?style=flat-square&logo=python&logoColor=38bdf8)
+![Geometry](https://img.shields.io/badge/Geometry-OCCT%20%7C%20IfcOpenShell-0284c7?style=flat-square)
+![Output](https://img.shields.io/badge/Output-DIN%2FISO%20SVG%20%E2%86%92%20PDF-b45309?style=flat-square)
+[![License: MIT](https://img.shields.io/badge/License-MIT-475569?style=flat-square)](LICENSE)
 
-It is deliberately narrow. The geometry core is still behind a replaceable interface so the next iteration can push further toward exact OCCT section extraction without reworking the rest of the pipeline.
+<br />
 
-## What It Does Today
+[Overview](#overview) · [Pipeline](#pipeline) · [Quick Start](#quick-start) · [Bundle Replay & Presets](#bundle-replay--office-presets) · [QA Gates](#qa-gates--benchmarking) · [Docs](#documentation)
 
-- scans IFC SPF text with a stdlib parser,
-- optionally enriches metadata with `ifcopenshell` when installed,
-- builds a canonical job manifest,
-- creates cover, index, and per-storey prototype sheets,
-- emits:
-  - `manifest.json`
-  - `preflight.json`
-  - `normalized_model.json`
-  - `view_manifest.json`
-  - `book.pdf`
-  - `sheets/*.svg`
+</div>
 
-The current sheet renderer now places real storey linework from `IfcOpenShell`'s floorplan SVG serializer when available. It is still not publication-grade drafting, but it is no longer a fake visualization.
+---
+
+## Overview
+
+**IFC Book** is a deterministic Python pipeline that converts **IFC building models** into structured architectural drawing sets — cover sheets, sheet indexes, storey floor plans, N/E/S/W elevations, and capability-driven schedules — rendered **SVG-first** and compiled into a byte-identical `book.pdf`.
+
+Built around a **replaceable geometry kernel** (`CompositeGeometryBackend` with OpenCASCADE BRep sectioning, IfcOpenShell floor-plan serialization, and mesh-footprint fallback), the pipeline runs cleanly even with zero third-party dependencies for SPF scanning and bundle replay, and progressively unlocks richer geometry as `ifcopenshell` and `pythonocc-core` are installed.
+
+### Core Capabilities
+
+| Area | What's implemented |
+| :--- | :--- |
+| **Typed Linework Model** | Explicit `LineKind` (`CUT` / `PROJECTED` / `HIDDEN` / `OUTLINE`) and `LineweightClass` (`HEAVY` / `MEDIUM` / `LIGHT` / `FINE`) driven by JSON DIN/ISO style profiles. |
+| **Multi-Tier Geometry Kernel** | Exact OCCT BRep section cuts with per-element wall-clock budgets, owned projection + HLR hidden-line extraction (Phase 3C), triangulated silhouette elevations, and deterministic fallback telemetry. |
+| **Semantic Feature Overlays** | IFC-anchored door symbols with swing arcs (`OperationType`), stair `UP` arrows, and room tags (`sequential` / `numeric` / `ifc_name` / `keyed_legend`) with collision avoidance. |
+| **Bundle Replay & Office Presets** | Re-render cached typed linework across built-in presets (`presentation`, `permit_set`, `coordination`) and prove geometry-hash equivalence without reopening large IFC files. |
+| **Capability-Driven Schedules** | Automatically generates space, opening (`IfcDoor`/`IfcWindow`), circulation (`IfcStair`/`IfcRamp`), and structural element schedules strictly from entities present in the model. |
+| **Byte-Identical Determinism & QA Gates** | CI-enforced byte-identical SVG, PDF, and manifest outputs plus machine-readable `--runtime-gate`, `--overlay-gate`, and `--plan-next` checks. |
+
+---
+
+## Pipeline
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/pipeline-dark.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/pipeline-light.png" />
+    <img alt="Deterministic IFC to Drawing Book Pipeline diagram" src="docs/assets/pipeline-light.png" width="100%" />
+  </picture>
+</p>
+
+---
 
 ## Quick Start
 
-Run against a local IFC:
-
 ```bash
 python3 -m venv .venv
-. .venv/bin/activate
-pip install ifcopenshell
+source .venv/bin/activate
+pip install -e ".[ifc,dev]"         # or `pip install -e ".[dev]"` for SPF-only / replay mode
+```
+
+### Generate a Drawing Book
+
+```bash
+# Run full pipeline on an IFC file
 python -m ifc_book_prototype path/to/model.ifc --out out/demo
+
+# Launch the desktop Tkinter UI (supports IFC runs, bundle replay, and QA gates)
+python -m ifc_book_prototype.ui
 ```
 
-Or call the CLI directly:
+### Run Tests
 
 ```bash
-python -m ifc_book_prototype.cli path/to/model.ifc --out out/job-001
+pytest tests/ -q -m "not slow"
 ```
 
-Summarize runtime counters from an existing run:
+---
+
+## Bundle Replay & Office Presets
+
+For large professional BIM models, replay a generated bundle or restyle cached typed linework under a different office standard **without reopening the IFC**:
 
 ```bash
-python -m ifc_book_prototype.cli --summarize-runtime out/job-001
+# List available built-in office profiles
+python -m ifc_book_prototype.cli --list-profiles
+
+# Re-render cached linework with an office preset (presentation | permit_set | coordination)
+python -m ifc_book_prototype.cli \
+  --bundle out/demo \
+  --out out/demo_presentation \
+  --bundle-rerender-linework \
+  --profile presentation
+
+# Prove identical geometry hash produces styled profile variants (writes JSON + Markdown diff)
+python -m ifc_book_prototype.cli \
+  --compare-profiles out/demo \
+  --profiles presentation,permit_set,coordination \
+  --compare-sheet A-102 \
+  --out out/profile_compare
 ```
 
-Run the acceptance gate (returns non-zero on violations):
+---
+
+## QA Gates & Benchmarking
+
+<details>
+<summary><strong>Runtime Gate, Overlay Gate, OCCT Benchmark &amp; Phase 3B/3C Profiles</strong></summary>
+
+<br />
+
+**Runtime acceptance gate** (emits `RUNTIME_GATE_JSON=<json>` for CI, exits non-zero on threshold violations):
 
 ```bash
 python -m ifc_book_prototype.cli \
@@ -66,210 +124,74 @@ python -m ifc_book_prototype.cli \
   --min-hidden-line-ratio 0.05
 ```
 
-Machine-readable output is emitted as `RUNTIME_GATE_JSON=<json>` for CI parsing, including hidden-line metrics (`hidden_lines_total`, `hidden_line_ratio`).
-
-Run multi-sample OCCT validation + benchmark summary:
-
-```bash
-bash scripts/run_occt_validation.sh
-```
-
-This writes:
-
-- `out/occt_validation/<sample>/metadata/benchmark_runtime.json`
-- `out/occt_validation/<sample>/metadata/runtime_gate_result.json`
-- `out/occt_validation/benchmark_summary.json`
-- `out/occt_validation/benchmark_summary.md`
-- `out/occt_validation/next_steps.md`
-- `out/occt_validation/next_steps.json`
-- `out/occt_validation/next_steps.svg`
-
-`benchmark_summary.{json,md}` now also includes hidden-line progress metrics (`hidden_lines_total`, `hidden_line_ratio`) in aggregate and per-sample sections.
-
-Generate an actionable next-step plan from existing run artifacts:
-
-```bash
-python -m ifc_book_prototype.cli \
-  --plan-next out/occt_validation \
-  --plan-next-out out/occt_validation/next_steps.md \
-  --plan-next-json-out out/occt_validation/next_steps.json \
-  --plan-next-svg-out out/occt_validation/next_steps.svg
-```
-
-This prints aggregate medians and a deterministic numbered recommendation list, and can emit markdown/JSON/SVG planning artifacts for CI dashboards.
-
-You can also aggregate any existing run root directly:
-
-```bash
-python -m ifc_book_prototype.benchmark out/occt_validation --strict-gate
-```
-
-Optional env overrides:
-
-```bash
-MAX_FALLBACK_EVENT_RATE=0.20 \
-MAX_TIMEOUT_EVENTS_TOTAL=0 \
-MIN_OCCT_COVERAGE_RATE=0.50 \
-MIN_HIDDEN_LINES_TOTAL=100 \
-MIN_HIDDEN_LINE_RATIO=0.05 \
-PROFILE_PATH=ifc_book_prototype/profiles/din_iso_arch_floor_plan_v3_phase3c_owned_projection.json \
-bash scripts/run_occt_validation.sh
-```
-
-For a simple desktop UI (file pickers + run log + quick open of output folder/PDF):
-
-```bash
-python -m ifc_book_prototype.ui
-```
-
-Or, after editable/package install:
-
-```bash
-ifc-book-prototype-ui
-```
-
-The UI supports both IFC mode and bundle replay mode, and it invokes the same pipeline path as the CLI.
-It also includes post-run controls for runtime-gate evaluation and benchmark-summary generation (without leaving the desktop app).
-
-For large professional models where you already have a generated artifact bundle, replay the bundle without reopening the IFC:
-
-```bash
-python -m ifc_book_prototype --bundle out/demo --out out/demo_replayed
-```
-
-To rerender cached typed linework with a different built-in office preset, without reopening the IFC:
-
-```bash
-python -m ifc_book_prototype.cli --list-profiles
-python -m ifc_book_prototype.cli \
-  --bundle out/demo \
-  --out out/demo_presentation \
-  --bundle-rerender-linework \
-  --profile presentation
-```
-
-Built-in rerender presets currently include `presentation`, `permit_set`, and `coordination`.
-`permit_set` and `coordination` use short room keys on the plan with a room legend in the sheet notes, while `presentation` keeps direct IFC room names on the plan.
-`--profile` still accepts a direct JSON path when a custom office standard is needed.
-
-To generate a machine-readable proof that the same cached geometry produces different drawings under different profiles:
-
-```bash
-python -m ifc_book_prototype.cli \
-  --compare-profiles out/demo \
-  --profiles presentation,permit_set,coordination \
-  --compare-sheet A-102 \
-  --out out/profile_compare
-```
-
-This writes `profile_comparison.json` and `profile_comparison.md` with the shared geometry hash plus per-profile SVG/PDF hashes.
-
-Run the overlay QA gate on any generated run directory:
+**Overlay QA gate** (verifies rendered SVG overlay counts match `metadata/view_geometry.json` anchors):
 
 ```bash
 python -m ifc_book_prototype.cli --overlay-gate out/profile_compare/coordination
 ```
 
-The gate compares rendered overlay counts in SVG sheets against `metadata/view_geometry.json` feature-anchor counts and emits `OVERLAY_GATE_JSON=<json>` for CI parsing.
-
-If `ifcopenshell` is available, the prototype will use it for metadata enrichment and real floor-plan extraction. Otherwise it falls back to SPF scanning only.
-
-The `samples/` directory is intended for local test IFCs and is gitignored by default.
-
-To run the opt-in Phase 3B cut-class expansion profile (adds `IfcColumn`, `IfcBeam`, `IfcMember` to `cut_classes`):
+**Multi-sample OCCT validation & next-step dashboard:**
 
 ```bash
-python -m ifc_book_prototype path/to/model.ifc --out out/job-001 --profile ifc_book_prototype/profiles/din_iso_arch_floor_plan_v2_phase3b.json
+bash scripts/run_occt_validation.sh
+python -m ifc_book_prototype.benchmark out/occt_validation --strict-gate
 ```
 
-To run the opt-in Phase 3C owned projection profile (suppresses serializer projection and uses owned projected line extraction when OCCT is available):
+**Opt-in geometry profiles:**
 
-```bash
-python -m ifc_book_prototype path/to/model.ifc --out out/job-001 --profile ifc_book_prototype/profiles/din_iso_arch_floor_plan_v3_phase3c_owned_projection.json
-```
+| Profile | Description |
+| :--- | :--- |
+| `din_iso_arch_floor_plan_v2_phase3b.json` | Expands `cut_classes` to `IfcColumn`, `IfcBeam`, `IfcMember` |
+| `din_iso_arch_floor_plan_v3_phase3c_owned_projection.json` | Suppresses serializer projection; uses owned OCCT projected edges |
+| `din_iso_arch_floor_plan_v3_phase3c_owned_projection_hidden.json` | Owned projection + best-effort HLR hidden-line extraction |
+| `din_iso_arch_floor_plan_v1_office_overlay_demo.json` | Demonstrates profile-driven feature toggles & room-label policies |
 
-To run the opt-in Phase 3C owned projection + hidden profile:
+</details>
 
-```bash
-python -m ifc_book_prototype path/to/model.ifc --out out/job-001 --profile ifc_book_prototype/profiles/din_iso_arch_floor_plan_v3_phase3c_owned_projection_hidden.json
-```
+<details>
+<summary><strong>Output Bundle Structure</strong></summary>
 
-To see profile-driven annotation behavior (doors disabled, fixed room label `SPACE`):
-
-```bash
-python -m ifc_book_prototype path/to/model.ifc --out out/job-001 --profile ifc_book_prototype/profiles/din_iso_arch_floor_plan_v1_office_overlay_demo.json
-```
-
-## Prototype Scope
-
-Current implementation:
-
-- deterministic pipeline orchestration,
-- style-profile loading,
-- IFC preflight,
-- normalized model summary,
-- view planning,
-- real per-storey linework extraction through `IfcOpenShell`'s floorplan SVG serializer when available,
-- mesh-footprint fallback when serializer extraction fails on a model,
-- capability-driven schedule planning that activates only for IFC content that is actually present,
-- deterministic feature overlays on view sheets (`D` door symbols with swing arcs, `UP` stair arrows, `R-###` room tags) when geometry anchors are available,
-- IFC-semantic feature anchor extraction (door/stair/space placements by storey) now feeds the renderer directly, so overlays are no longer dependent on serializer class-path luck,
-- feature-overlay behavior is style-profile driven (`floor_plan.feature_overlay`): per-feature enable/disable, symbol limits, colors, leader behavior, and room-label policy (`sequential` / `numeric` / `fixed` / `ifc_name` / `keyed_legend`),
-- SVG-first sheet generation with PDF assembled from the generated sheet SVGs,
-- per-view geometry metadata export.
-
-Bundle replay mode:
-
-- copies the cached sheet SVGs from a prior run,
-- writes a fresh `manifest.json` with new absolute output paths,
-- emits `metadata/bundle_summary.json` so large-model bundles can be inspected without reopening the IFC,
-- emits `metadata/geometry_runtime_summary.json` with backend usage and fallback counters,
-- injects replay feature overlays for doors/stairs/rooms on copied view sheets using cached model capability counts and profile feature toggles/colors,
-- when cached `view_geometry.json` contains serialized `feature_anchors`, replay can also place door/stair/room symbols without reopening the IFC,
-- rebuilds `book.pdf` from the cached sheet SVGs so the PDF follows the canonical sheet artifacts instead of a separate placeholder path.
-
-Not implemented yet:
-
-- full-class exact section cutting (current OCCT cut path is partial and profile-scoped),
-- projected visible-line extraction,
-- hidden-line suppression rules,
-- room polygon derivation,
-- automated dimensions,
-- IFC-backed annotation persistence.
-
-Schedule behavior is intentionally generic rather than sample-specific:
-
-- spaces create a space schedule when `IfcSpace` is present,
-- doors and windows create an opening type schedule when `IfcDoor` / `IfcWindow` are present,
-- stairs and ramps create a circulation schedule when `IfcStair` / `IfcRamp` are present,
-- structural elements create a type schedule when `IfcColumn` / `IfcBeam` / `IfcMember` / `IfcSlab` are present.
-
-That keeps the planner valid for richer professional models instead of baking assumptions from the included sample IFC into the pipeline.
-
-## Output Layout
+<br />
 
 ```text
 out/demo/
-  book.pdf
-  manifest.json
-  metadata/
-    preflight.json
-    normalized_model.json
-    view_manifest.json
-    view_geometry.json
-    geometry_runtime_summary.json
-  sheets/
-    A-000_cover.svg
-    A-001_index.svg
-    A-101_ground_floor.svg
-    A-102_first_floor.svg
+├── book.pdf                           # Canonical PDF compiled from sheet SVGs
+├── manifest.json                      # Deterministic run manifest & cache keys
+├── metadata/
+│   ├── preflight.json                 # Schema, entity counts & scanner diagnostics
+│   ├── normalized_model.json          # Canonical storeys & semantic inventory
+│   ├── view_manifest.json             # Planned floor plans & N/E/S/W elevations
+│   ├── view_geometry.json             # Serialized typed linework & feature anchors
+│   └── geometry_runtime_summary.json  # Per-backend usage & fallback telemetry
+└── sheets/
+    ├── A-000_cover.svg
+    ├── A-001_index.svg
+    ├── A-101_ground_floor.svg
+    └── A-201_north_elevation.svg
 ```
 
-## Next Geometry Step
+</details>
 
-Refine the real backend in [geometry_backend.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/geometry_backend.py):
+---
 
-1. Exact OCCT/BRep section extraction for cut geometry instead of relying on IfcOpenShell's serialized floorplan output.
-2. Controlled synthesis for door swings, stair arrows, room tags, and dimensions.
-3. Style-profile driven lineweight, hatch, and annotation rules.
-4. Rule-driven schedules and sheet-set layout.
+## Documentation
+
+| Document | Scope |
+| :--- | :--- |
+| [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md) | Implementation snapshot across core pipeline, OCCT, overlays, and schedules |
+| [docs/NEXT_FEATURE_PLAN.md](docs/NEXT_FEATURE_PLAN.md) | Upcoming architectural drafting milestones |
+| [docs/PHASE3A_VALIDATION.md](docs/PHASE3A_VALIDATION.md) | Measured OCCT fallback & runtime validation record |
+| [docs/research/ifc_to_drawing_book_research.md](docs/research/ifc_to_drawing_book_research.md) | Original technical research report & design rationale |
+| [ifc_book_prototype/geometry_backend.py](ifc_book_prototype/geometry_backend.py) | Pluggable geometry backend interface & fallback ladder |
+
+> [!NOTE]
+> **Current Prototype Boundaries**
+> Full-class exact section cutting, automated dimension chains, room polygon derivation, and IFC-backed annotation persistence remain on the roadmap. Local test `.ifc` files placed in `samples/` are gitignored by default.
+
+---
+
+<div align="center">
+
+Released under the [MIT License](LICENSE)
+
+</div>

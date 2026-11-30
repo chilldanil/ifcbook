@@ -49,10 +49,10 @@ What is still prototype-grade:
 
 Implemented in:
 
-- [ifc_book_prototype/pipeline.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/pipeline.py)
-- [ifc_book_prototype/cli.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/cli.py)
-- [ifc_book_prototype/ifc_loader.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/ifc_loader.py)
-- [ifc_book_prototype/domain.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/domain.py)
+- [ifc_book_prototype/pipeline.py](../ifc_book_prototype/pipeline.py)
+- [ifc_book_prototype/cli.py](../ifc_book_prototype/cli.py)
+- [ifc_book_prototype/ifc_loader.py](../ifc_book_prototype/ifc_loader.py)
+- [ifc_book_prototype/domain.py](../ifc_book_prototype/domain.py)
 
 Current pipeline stages:
 
@@ -69,10 +69,10 @@ Current pipeline stages:
 
 Implemented in:
 
-- [ifc_book_prototype/geometry_backend.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/geometry_backend.py)
-- [ifc_book_prototype/geometry_occt.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/geometry_occt.py)
-- [ifc_book_prototype/occt_section.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/occt_section.py)
-- [ifc_book_prototype/_ifc_index.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/_ifc_index.py)
+- [ifc_book_prototype/geometry_backend.py](../ifc_book_prototype/geometry_backend.py)
+- [ifc_book_prototype/geometry_occt.py](../ifc_book_prototype/geometry_occt.py)
+- [ifc_book_prototype/occt_section.py](../ifc_book_prototype/occt_section.py)
+- [ifc_book_prototype/_ifc_index.py](../ifc_book_prototype/_ifc_index.py)
 
 Current state:
 
@@ -87,8 +87,8 @@ The OCCT layer is dormant when `pythonocc-core` is not installed: the existing s
 
 Implemented in:
 
-- [ifc_book_prototype/render_svg.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/render_svg.py)
-- [ifc_book_prototype/render_pdf.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/render_pdf.py)
+- [ifc_book_prototype/render_svg.py](../ifc_book_prototype/render_svg.py)
+- [ifc_book_prototype/render_pdf.py](../ifc_book_prototype/render_pdf.py)
 
 Current state:
 
@@ -100,7 +100,7 @@ Current state:
 
 Implemented in:
 
-- [ifc_book_prototype/schedules.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/schedules.py)
+- [ifc_book_prototype/schedules.py](../ifc_book_prototype/schedules.py)
 
 Current schedule families:
 
@@ -115,7 +115,7 @@ This is intentionally capability-driven, so richer professional IFCs activate mo
 
 Implemented in:
 
-- [ifc_book_prototype/bundle_replay.py](/Users/daniilchilochi/Downloads/ifc_to_blueprint/ifc%20blue/ifc_book_prototype/bundle_replay.py)
+- [ifc_book_prototype/bundle_replay.py](../ifc_book_prototype/bundle_replay.py)
 
 Current state:
 

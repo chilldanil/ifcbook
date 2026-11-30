@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a determinism regression, geometry extraction bug, or SVG/PDF rendering issue.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      placeholder: Running the pipeline on an IFC4 model produced...
+    validations:
+      required: true
+  - type: dropdown
+    id: backend
+    attributes:
+      label: Geometry backend
+      options:
+        - Composite (OCCT + IfcOpenShell)
+        - IfcOpenShell serializer
+        - Mesh fallback / SPF-only
+        - Bundle replay
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: CLI command & output
+      render: bash
+    validations:
+      required: true

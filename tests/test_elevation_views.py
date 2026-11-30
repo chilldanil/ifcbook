@@ -20,6 +20,7 @@ from ifc_book_prototype.domain import (
     VIEW_KIND_ELEVATION_WEST,
     VIEW_KIND_PLAN,
 )
+from ifc_book_prototype import occt_section
 from ifc_book_prototype.elevation_backend import (
     ElevationBackend,
     axis_projector_for_view_kind,
@@ -115,7 +116,10 @@ def test_elevation_backend_empty_without_occt(tmp_path: Path) -> None:
         view_kind=VIEW_KIND_ELEVATION_NORTH,
     )
     summary = backend.build_view(view)
-    assert summary.backend == "occt-elevation-edges"
+    expected_backend = (
+        "occt-elevation-edges" if occt_section.OCCT_AVAILABLE else "tri-elevation-edges"
+    )
+    assert summary.backend == expected_backend
     assert summary.bounds is None
     assert summary.source_elements == 0
     assert summary.linework is None
